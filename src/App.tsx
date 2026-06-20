@@ -39,6 +39,17 @@ export default function App() {
 
   const reloadConfig = () => setConfig(loadConfig());
 
+  // Fit the fixed A4 poster (210mm ≈ 794px) to narrow screens by scaling it down
+  // uniformly — preserves the exact layout (no squished/overlapping columns on phones).
+  const A4_W_PX = 793.7;
+  const [fit, setFit] = useState(1);
+  useEffect(() => {
+    const calc = () => setFit(Math.min(1, (Math.min(window.innerWidth, 1100) - 16) / A4_W_PX));
+    calc();
+    window.addEventListener("resize", calc);
+    return () => window.removeEventListener("resize", calc);
+  }, []);
+
   const stepMonth = (delta: number) => {
     const d = DateTime.fromObject({ year, month }).plus({ months: delta });
     setYear(d.year); setMonth(d.month);
@@ -126,11 +137,15 @@ export default function App() {
 
       {view === "ramadan" ? (
         <div className="poster-scroll">
-          <PrayerTable year={year} month={month} config={config} ramadan highlightToday onEditDay={setEditIso} />
+          <div className="poster-fit" style={{ ["--ps" as any]: fit }}>
+            <PrayerTable year={year} month={month} config={config} ramadan highlightToday onEditDay={setEditIso} />
+          </div>
         </div>
       ) : view === "month" ? (
         <div className="poster-scroll">
-          <PrayerTable year={year} month={month} config={config} theme={theme} highlightToday onEditDay={setEditIso} />
+          <div className="poster-fit" style={{ ["--ps" as any]: fit }}>
+            <PrayerTable year={year} month={month} config={config} theme={theme} highlightToday onEditDay={setEditIso} />
+          </div>
         </div>
       ) : (
         <div className="year-grid">

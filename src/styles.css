@@ -60,6 +60,12 @@ body {
 
 /* ---------------- Layout ---------------- */
 .poster-scroll { display: flex; justify-content: center; padding: 26px 12px 60px; }
+/* Fit the fixed A4 poster to the screen: the wrapper takes the SCALED footprint and
+   the poster is scaled inside it, so phones get the full layout shrunk to width
+   (no squished/overlapping columns) while desktop stays 1:1 (--ps clamps to 1). */
+.poster-fit { width: calc(var(--a4-w) * var(--ps, 1)); height: calc(var(--a4-h) * var(--ps, 1)); }
+.poster-fit > .poster { transform: scale(var(--ps, 1)); transform-origin: top left; }
+@media (max-width: 820px) { .poster-scroll { padding: 10px 6px 48px; } }
 .year-grid {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
   gap: 18px; padding: 24px; align-items: start;
@@ -352,6 +358,9 @@ body {
   body { background: #fff; }
   .no-print { display: none !important; }
   .poster-scroll { padding: 0; }
+  /* Never scale for print/PDF — always full A4. */
+  .poster-fit { width: auto; height: auto; }
+  .poster-fit > .poster { transform: none; }
   .poster {
     box-shadow: none; width: 210mm; min-height: 297mm;
     -webkit-print-color-adjust: exact; print-color-adjust: exact;
