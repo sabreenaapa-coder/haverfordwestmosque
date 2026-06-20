@@ -88,6 +88,10 @@ Jamat override via `validateJamatOverride` against R1–R6, rejects out-of-windo
 
 > Future developers: these are deliberate mosque policy, configured, not calculated.
 
+- **Fajr Jamat:** fixed **Begins + 20 minutes** (a constant gap so people have time to reach
+  the mosque after eating/suhoor). Exact offset (`{kind:"offset", base:"fajr", minutes:20}`),
+  tracks Fajr daily — so, like Maghrib-at-adhan, it is **exempt from R5 (grid) and R8 (stability)**;
+  R1 (≥ begin) and R3 (≥ 25 min before sunrise) still hold.
 - **Dhuhr Jamat:** fixed **13:30** year-round (R10), with R1/R2 safety precedence.
 - **Jumu'ah Khutbah:** **1:30 PM** policy start (footer), **stepped earlier on the 5-min
   grid when an early ‘Asr would otherwise leave < 35 min** for the khutbah + prayer
