@@ -40,6 +40,26 @@ export const DEFAULT_CONFIG = {
       { from: "07-25", to: "09-30", maghribOffset: 60 },
     ],
   },
+  // ---- Isha Jamat model (EXPERIMENTAL, branch: unified-isha-formula) ----------
+  // "resolver" = historic attractor + stability resolver (the validated default).
+  // "unified"  = the Unified Formula:
+  //      Final = max(ceilGrid(Begins), min(Attractor, ceilGrid(Begins + MaxDelay)))
+  //   where MaxDelay is a burden ceiling that shrinks as Isha Begins gets later, so
+  //   late-spring/summer naturally collapse to "After Adhaan" (Final == ceilGrid(Begins)).
+  ishaModel: "unified",
+  ishaBurden: {
+    hardCapMin: 75,            // absolute safety cap on delay (never exceeded)
+    // Allowed delay (minutes) as a function of Isha BEGINS time. First matching row wins.
+    steps: [
+      { upto: "18:30", maxDelay: 60 },
+      { upto: "19:30", maxDelay: 50 },
+      { upto: "20:00", maxDelay: 45 },
+      { upto: "20:30", maxDelay: 35 },
+      { upto: "21:00", maxDelay: 25 },
+      { upto: "21:30", maxDelay: 15 },
+      { upto: "99:99", maxDelay: 0 },   // very late Begins -> After Adhaan
+    ],
+  },
   // Jamat (congregation) rules — mosque policy, seeded from the archive timetables.
   // Each prayer has one rule. Kinds:
   //   {kind:"monthly", byMonth:{1:"06:40", ...}}  fixed clock time per Gregorian month
@@ -225,6 +245,29 @@ function applyJamatRule(rule, begins, month) {
 const ceilGrid = (m) => Math.ceil(m / 5) * 5;
 const floorGrid = (m) => Math.floor(m / 5) * 5;
 const roundGrid = (m) => Math.round(m / 5) * 5;
+
+// ---- Unified Isha Formula (EXPERIMENTAL) -----------------------------------
+/** Burden ceiling (max allowed delay, minutes) for a given Isha-Begins time. */
+function ishaMaxDelay(beginMin, config) {
+  const b = config.ishaBurden || {};
+  for (const s of b.steps || []) if (beginMin <= toMin(s.upto)) return s.maxDelay;
+  return 0;
+}
+/**
+ * Unified Formula: Final = max(ceilGrid(Begins), min(Attractor, ceilGrid(Begins+MaxDelay))).
+ * Returns { min, after } where `after` means the result collapsed to the begin time
+ * (i.e. "After Adhaan" — pray right at the adhan).
+ */
+function computeIshaUnified(beginMin, attractorMin, config) {
+  const cap = config.ishaBurden?.hardCapMin ?? 75;
+  const maxd = Math.min(ishaMaxDelay(beginMin, config), cap);
+  const target = ceilGrid(beginMin + maxd);
+  const floor = ceilGrid(beginMin);
+  const cand = attractorMin != null ? Math.min(attractorMin, target) : target;
+  let final = Math.max(floor, cand);
+  if (final > ISHA_MAX) final = ISHA_MAX;            // R4 — never later than 23:00
+  return { min: final, after: final <= floor };
+}
 const NEXT_GAP = 25;          // min minutes between a Jamat and the NEXT prayer's begin
 const ISHA_MAX = 23 * 60;     // Isha Jamat never later than 23:00
 // The "next event" that bounds each Jamat from above (Fajr ends at sunrise).
@@ -311,12 +354,25 @@ export function clampJamatToBegin(jamat, begin) {
 /** Jamat times for a day given begin times. */
 export function computeJamats(year, month, day, begins, config = DEFAULT_CONFIG) {
   const jamats = {};
-  for (const p of ["fajr", "dhuhr", "asr", "maghrib", "isha"]) {
+  for (const p of ["fajr", "dhuhr", "asr", "maghrib"]) {
     const rule = config.jamat[p];
     const v = rule?.kind === "monthly"
       ? resolveJamatForDay(year, month, day, p, config) // daily-safe attractor (begin & next-prayer bounded)
       : applyJamatRule(rule, begins, month);
     jamats[p] = clampJamatToBegin(v, begins[p]);       // final safety net (now rarely needed)
+  }
+  // ---- Isha -----------------------------------------------------------------
+  if (config.ishaModel === "unified" && !begins.ishaPersistentTwilight) {
+    // Unified Formula: attractor clamped by a begins-dependent burden ceiling.
+    const A = toMin(config.jamat.isha?.byMonth?.[month]);
+    const r = computeIshaUnified(toMin(begins.isha), A, config);
+    jamats.isha = clampJamatToBegin(fromMin(r.min), begins.isha);
+    jamats.ishaAfterAdhan = r.after;
+  } else {
+    // Resolver model (default), or persistent twilight (always "After Adhaan").
+    const v = resolveJamatForDay(year, month, day, "isha", config);
+    jamats.isha = clampJamatToBegin(v, begins.isha);
+    jamats.ishaAfterAdhan = !!begins.ishaPersistentTwilight;
   }
   // Second Isha jamat during persistent twilight (one hour after Maghrib, on the grid).
   if (begins.ishaPersistentTwilight) {
@@ -432,6 +488,7 @@ export function buildDay(year, month, day, config = DEFAULT_CONFIG) {
     maghrib: begins.maghrib, maghribJamat: jamats.maghrib,
     isha: begins.isha, ishaJamat: jamats.isha,
     ishaSecondJamat: jamats.ishaSecond || null,
+    ishaAfterAdhan: !!jamats.ishaAfterAdhan,
     persistentTwilight: begins.ishaPersistentTwilight,
   };
   // Manual flags + automatic civic flags (bank / school holidays), de-duplicated.

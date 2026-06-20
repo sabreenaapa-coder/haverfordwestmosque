@@ -61,7 +61,7 @@ function fmt(t?: string | null) {
 
 /** The value shown in the Isha-Jamat cell for a row. */
 function ishaJamatText(r: any) {
-  return r.persistentTwilight ? "After Adhan" : fmt(r.ishaJamat);
+  return (r.persistentTwilight || r.ishaAfterAdhan) ? "After Adhan" : fmt(r.ishaJamat);
 }
 
 /** Evolving moon-phase glyph for the White Days (Ayyam al-Beed): 13 waxing

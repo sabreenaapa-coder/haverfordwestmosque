@@ -54,7 +54,7 @@ for (let y = startYear; y <= endYear; y++) {
       const sh = schoolHolidayName(r.gregDate);
       if (sh) notes.push(`School Holiday: ${sh}`);
       if (r.weekday === "Fri" && jummah) notes.push(`Jumu'ah (Khutbah ${jummah.display})`);
-      const ishaJamat = r.persistentTwilight ? "After Adhan" : (r.ishaJamat || "");
+      const ishaJamat = (r.persistentTwilight || r.ishaAfterAdhan) ? "After Adhan" : (r.ishaJamat || "");
       rows.push([
         r.gregDate, r.weekday,
         h.day, h.monthName, h.year,
