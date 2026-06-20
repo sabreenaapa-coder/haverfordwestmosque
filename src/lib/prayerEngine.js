@@ -71,7 +71,10 @@ export const DEFAULT_CONFIG = {
   // Fajr/Asr/Isha Jamat are set seasonally by the mosque (not derived from the begin
   // time); Dhuhr is a near-fixed clock time; Maghrib is prayed at the adhan.
   jamat: {
-    fajr: { kind: "monthly", byMonth: { 1: "06:40", 2: "06:30", 3: "06:15", 4: "05:40", 5: "04:50", 6: "04:30", 7: "04:50", 8: "05:30", 9: "06:15", 10: "06:35", 11: "06:30", 12: "06:40" } },
+    // Fajr Jamat is ALWAYS 20 minutes after the start of Fajr — a fixed gap so people
+    // have time to reach the mosque after eating (suhoor). Exact offset, tracks Begins
+    // daily (intentionally not held/gridded), same kind of rule as Maghrib-at-adhan.
+    fajr: { kind: "offset", base: "fajr", minutes: 20 },
     // R10 — Dhuhr fixed at 13:30 all year (policy). Routed through the safety resolver
     // so R1/R2 still win on the rare deep-winter day when Asr begins early (Safety > Policy).
     dhuhr: { kind: "monthly", byMonth: { 1: "13:30", 2: "13:30", 3: "13:30", 4: "13:30", 5: "13:30", 6: "13:30", 7: "13:30", 8: "13:30", 9: "13:30", 10: "13:30", 11: "13:30", 12: "13:30" } },

@@ -58,7 +58,7 @@ for (let y = startYear; y <= endYear; y++) {
       }
       if (r.ishaJamat && !r.persistentTwilight && toMin(r.ishaJamat) > ISHA_MAX)  // R4
         bump("R4 Isha ≤ 23:00", `${r.gregDate} ishaJamat=${r.ishaJamat}`);
-      for (const f of ["fajrJamat", "dhuhrJamat", "asrJamat", "ishaJamat", "ishaSecondJamat"])  // R5
+      for (const f of ["dhuhrJamat", "asrJamat", "ishaJamat", "ishaSecondJamat"])  // R5 (Fajr & Maghrib are exact offsets, exempt)
         if (r[f] && !onGrid(r[f])) bump("R5 5-minute grid", `${r.gregDate} ${f}=${r[f]}`);
       if (r.maghribJamat && r.maghrib && (toMin(r.maghribJamat) - toMin(r.maghrib)) > MAGHRIB_MAX_DELAY)  // R6
         bump("R6 Maghrib at adhan", `${r.gregDate} maghribJamat=${r.maghribJamat} begin=${r.maghrib}`);
@@ -71,7 +71,7 @@ for (let y = startYear; y <= endYear; y++) {
       if (r.dhuhrJamat && toMin(r.dhuhrJamat) > DHUHR_FIXED)   // never later than policy
         bump("R10 Dhuhr fixed 13:30", `${r.gregDate} dhuhrJamat=${r.dhuhrJamat} (> 13:30)`);
 
-      for (const f of ["fajrJamat", "dhuhrJamat", "asrJamat", "ishaJamat"]) {
+      for (const f of ["dhuhrJamat", "asrJamat", "ishaJamat"]) {  // R8 stability (Fajr is an exact begins+20 offset — daily by design, exempt)
         const k = `${f}|${y}-${m}`;
         (monthVals[k] = monthVals[k] || new Set()).add(r.ishaAfterAdhan && f === "ishaJamat" ? "AfterAdhan" : r[f]);
       }
