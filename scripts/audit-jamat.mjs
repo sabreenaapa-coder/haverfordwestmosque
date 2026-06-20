@@ -58,8 +58,8 @@ for (let y = startYear; y <= endYear; y++) {
       }
       if (r.ishaJamat && !r.persistentTwilight && toMin(r.ishaJamat) > ISHA_MAX)  // R4
         bump("R4 Isha ≤ 23:00", `${r.gregDate} ishaJamat=${r.ishaJamat}`);
-      for (const f of ["dhuhrJamat", "asrJamat", "ishaJamat", "ishaSecondJamat"])  // R5 (Fajr & Maghrib are exact offsets, exempt)
-        if (r[f] && !onGrid(r[f])) bump("R5 5-minute grid", `${r.gregDate} ${f}=${r[f]}`);
+      for (const f of ["fajrJamat", "dhuhrJamat", "asrJamat", "ishaJamat", "ishaSecondJamat"])  // R5 (Maghrib exempt; Fajr exempt only in Ramadan = exact begins+20)
+        if (r[f] && !onGrid(r[f]) && !(f === "fajrJamat" && r.isRamadan)) bump("R5 5-minute grid", `${r.gregDate} ${f}=${r[f]}`);
       if (r.maghribJamat && r.maghrib && (toMin(r.maghribJamat) - toMin(r.maghrib)) > MAGHRIB_MAX_DELAY)  // R6
         bump("R6 Maghrib at adhan", `${r.gregDate} maghribJamat=${r.maghribJamat} begin=${r.maghrib}`);
       if (r.ishaSecondJamat && r.maghrib && toMin(r.ishaSecondJamat) < toMin(r.maghrib))  // R7
@@ -71,7 +71,8 @@ for (let y = startYear; y <= endYear; y++) {
       if (r.dhuhrJamat && toMin(r.dhuhrJamat) > DHUHR_FIXED)   // never later than policy
         bump("R10 Dhuhr fixed 13:30", `${r.gregDate} dhuhrJamat=${r.dhuhrJamat} (> 13:30)`);
 
-      for (const f of ["dhuhrJamat", "asrJamat", "ishaJamat"]) {  // R8 stability (Fajr is an exact begins+20 offset — daily by design, exempt)
+      for (const f of ["fajrJamat", "dhuhrJamat", "asrJamat", "ishaJamat"]) {  // R8 stability
+        if (f === "fajrJamat" && r.isRamadan) continue;  // Ramadan Fajr = exact begins+20 (daily by design, exempt)
         const k = `${f}|${y}-${m}`;
         (monthVals[k] = monthVals[k] || new Set()).add(r.ishaAfterAdhan && f === "ishaJamat" ? "AfterAdhan" : r[f]);
       }
@@ -82,6 +83,7 @@ for (let y = startYear; y <= endYear; y++) {
       for (const [p, jk] of [["fajr", "fajrJamat"], ["asr", "asrJamat"], ["isha", "ishaJamat"]]) {
         const att = DEFAULT_CONFIG.jamat[p]?.byMonth?.[m];
         if (!att || !r[jk]) continue;
+        if (p === "fajr" && r.isRamadan) continue;   // Ramadan Fajr is begins+20, not the attractor
         // Isha "After Adhaan" policy (literal attractor or persistent twilight): the engine
         // prays at the adhan by design — that IS the historical value, so count it as a match.
         if (p === "isha" && (r.ishaAfterAdhan || !/^\d/.test(String(att)))) {

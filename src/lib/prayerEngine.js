@@ -9,6 +9,7 @@ import * as adhan from "adhan";
 import { DateTime } from "luxon";
 import { BANK_HOLIDAYS } from "../data/bankHolidays.js";
 import { SCHOOL_HOLIDAYS } from "../data/schoolHolidays.js";
+import { toHijri } from "./hijri.js";
 
 export const LOCATION = {
   name: "Haverfordwest",
@@ -64,6 +65,9 @@ export const DEFAULT_CONFIG = {
       { upto: "99:99", maxDelay: 0 },   // very late Begins -> After Adhaan
     ],
   },
+  // During Ramadan only, Fajr Jamat = Fajr Begins + this many minutes (time to reach
+  // the mosque after suhoor). Outside Ramadan, the held seasonal jamat.fajr is used.
+  ramadanFajrOffsetMin: 20,
   // Jamat (congregation) rules — mosque policy, seeded from the archive timetables.
   // Each prayer has one rule. Kinds:
   //   {kind:"monthly", byMonth:{1:"06:40", ...}}  fixed clock time per Gregorian month
@@ -71,10 +75,10 @@ export const DEFAULT_CONFIG = {
   // Fajr/Asr/Isha Jamat are set seasonally by the mosque (not derived from the begin
   // time); Dhuhr is a near-fixed clock time; Maghrib is prayed at the adhan.
   jamat: {
-    // Fajr Jamat is ALWAYS 20 minutes after the start of Fajr — a fixed gap so people
-    // have time to reach the mosque after eating (suhoor). Exact offset, tracks Begins
-    // daily (intentionally not held/gridded), same kind of rule as Maghrib-at-adhan.
-    fajr: { kind: "offset", base: "fajr", minutes: 20 },
+    // Outside Ramadan, Fajr Jamat is a held seasonal clock time (archive-derived).
+    // DURING RAMADAN it becomes an exact Begins + `ramadanFajrOffsetMin` (20) so people have
+    // time to reach the mosque after suhoor — applied per Ramadan day in buildDay.
+    fajr: { kind: "monthly", byMonth: { 1: "06:40", 2: "06:30", 3: "06:15", 4: "05:40", 5: "04:50", 6: "04:30", 7: "04:50", 8: "05:30", 9: "06:15", 10: "06:35", 11: "06:30", 12: "06:40" } },
     // R10 — Dhuhr fixed at 13:30 all year (policy). Routed through the safety resolver
     // so R1/R2 still win on the rare deep-winter day when Asr begins early (Safety > Policy).
     dhuhr: { kind: "monthly", byMonth: { 1: "13:30", 2: "13:30", 3: "13:30", 4: "13:30", 5: "13:30", 6: "13:30", 7: "13:30", 8: "13:30", 9: "13:30", 10: "13:30", 11: "13:30", 12: "13:30" } },
@@ -533,6 +537,11 @@ export function buildDay(year, month, day, config = DEFAULT_CONFIG) {
       const v = validateJamatOverride(jk, ov[jk], rec);
       if (v) rec[jk] = v; // else keep the generated safe value already in rec
     }
+  }
+  // Ramadan only: Fajr Jamat = Fajr Begins + ramadanFajrOffsetMin (exact, tracks Begins).
+  rec.isRamadan = toHijri(year, month, day, config.hijriOffsetDays ?? 0).month === 9;
+  if (rec.isRamadan && config.ramadanFajrOffsetMin != null) {
+    rec.fajrJamat = fromMin(toMin(rec.fajr) + config.ramadanFajrOffsetMin);
   }
   // Final safety net (R1) — also covers any begin-time override.
   rec.fajrJamat = clampJamatToBegin(rec.fajrJamat, rec.fajr);
