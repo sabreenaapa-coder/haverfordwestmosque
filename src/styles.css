@@ -273,7 +273,14 @@ body {
 .prayer-table tbody tr.fri td.date { box-shadow: inset 3px 0 0 var(--gold); color: #9a7414; font-weight: 800; }
 .prayer-table tbody tr.today td { box-shadow: inset 0 0 0 2px var(--gold); }
 .prayer-table tbody tr:hover td { background: #fff4d6; cursor: pointer; }
-.islamic-col { background: #f1ead5; }
+.islamic-col { background: #f1ead5; position: relative; }
+/* Keep the Hijri number centred & aligned in every row; the moon / flag markers
+   are overlaid on the left so they never shift the number. */
+.isl-n { display: inline-block; }
+.isl-mark { position: absolute; left: 2px; top: 50%; transform: translateY(-50%);
+  display: inline-flex; align-items: center; gap: 2px; pointer-events: none; }
+.isl-mark .moon { margin-right: 0; vertical-align: middle; }
+.isl-mark .dot { margin-right: 0; }
 /* Curated, publication-style highlights: a colour-coded left marker + a soft wash,
    so special days read as intentionally marked, not spreadsheet-filled. */
 .prayer-table tbody tr.whiteday td { background: #f9f1da !important; }   /* White Days: gold */

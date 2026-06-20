@@ -299,12 +299,16 @@ export default function PrayerTable({ year, month, config, highlightToday, onEdi
                     <td className="date">{ramadan ? <>{rd}<span className="mon-abbr"> {GREG[rm - 1].slice(0, 3)}</span></> : r.day}</td>
                     <td className="dow">{r.weekday}</td>
                     <td className="islamic-col">
-                      {isWhiteDay && <MoonPhase day={h.day} />}
-                      {dayFlags.map((c) => (
-                        <span key={c} className="dot flag" title={flagDefs[c].label}
-                          style={{ background: flagDefs[c].color, boxShadow: `0 0 5px ${flagDefs[c].color}` }} />
-                      ))}
-                      {h.day}
+                      {(isWhiteDay || dayFlags.length > 0) && (
+                        <span className="isl-mark" aria-hidden>
+                          {isWhiteDay && <MoonPhase day={h.day} />}
+                          {dayFlags.map((c) => (
+                            <span key={c} className="dot flag" title={flagDefs[c].label}
+                              style={{ background: flagDefs[c].color, boxShadow: `0 0 5px ${flagDefs[c].color}` }} />
+                          ))}
+                        </span>
+                      )}
+                      <span className="isl-n">{h.day}</span>
                     </td>
                     <td className={ramadan ? "rmd-col" : ""}>{fmt(r.fajr)}</td>
                     <td className="jamat">{jcell(fmt(r.fajrJamat), prev && fmt(prev.fajrJamat))}</td>
@@ -315,7 +319,7 @@ export default function PrayerTable({ year, month, config, highlightToday, onEdi
                     <td className="jamat">{jcell(fmt(r.asrJamat), prev && fmt(prev.asrJamat))}</td>
                     <td className={ramadan ? "rmd-col" : ""}>{fmt(r.maghrib)}</td>
                     <td>{fmt(r.isha)}</td>
-                    <td className={r.persistentTwilight ? "jamat after-adhan" : "jamat"}>
+                    <td className={(r.persistentTwilight || r.ishaAfterAdhan) ? "jamat after-adhan" : "jamat"}>
                       {jcell(ishaJamatText(r), prev && ishaJamatText(prev))}
                     </td>
                   </tr>
