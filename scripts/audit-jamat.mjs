@@ -140,8 +140,13 @@ stabilityExamples.forEach((e) => console.log(`        ${e}`));
 
 const fidPct = fid.checked ? (100 * fid.within5 / fid.checked) : 100;
 const fidPass = fidPct >= 95;
-if (!fidPass) anyFail = true;
-console.log(`${fidPass ? "PASS" : "FAIL"}  Historical fidelity: ${fidPct.toFixed(1)}% within ±5m of attractor (${fid.within5}/${fid.checked}; ${fid.forcedExcluded} safety-forced days excluded)`);
+// The "unified" Isha model intentionally does NOT track the historic attractor (it
+// steers by the burden clamp), so fidelity-to-attractor is informational there, not a
+// gate. Safety rules R1–R11 remain hard gates in every model.
+const fidIsGate = DEFAULT_CONFIG.ishaModel !== "unified";
+if (!fidPass && fidIsGate) anyFail = true;
+const fidTag = fidPass ? "PASS" : (fidIsGate ? "FAIL" : "WARN");
+console.log(`${fidTag}  Historical fidelity: ${fidPct.toFixed(1)}% within ±5m of attractor (${fid.within5}/${fid.checked}; ${fid.forcedExcluded} safety-forced days excluded)${fidIsGate ? "" : "  [ishaModel=unified: informational]"}`);
 
 console.log(`\nMargins: min gap to next prayer = ${stat.minNextGap}m;  min Fajr→sunrise margin = ${stat.minFajrMargin}m`);
 console.log(anyFail ? "\nRESULT: FAIL" : "\nRESULT: PASS");
