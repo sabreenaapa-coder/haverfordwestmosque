@@ -138,6 +138,26 @@ RESULT: PASS
 3. `npm run verify` — begin times still match the archive (median 1 min).
 4. `npm run build` and `npm run export-csv`.
 
+## 10. Isha model (EXPERIMENTAL) & one-line rollback
+
+`DEFAULT_CONFIG.ishaModel` selects how the Isha Jamat is produced:
+
+- **`"resolver"`** — historic attractor + stability resolver (validated, audit-clean default:
+  ≤2 values/month, 100% historical fidelity). **This is option 1 — the safe rollback.**
+- **`"unified"`** — the experimental Unified Formula:
+  `Final = max(ceilGrid(Begins), min(Attractor, ceilGrid(Begins + MaxDelay)))`, with a
+  begins-dependent burden ceiling (`config.ishaBurden`); collapses to "After Adhaan" at the begin
+  time. **Currently active.**
+
+> **T0 caveat:** the archive is *discrete policy clusters* (see [`T0-ISHA-VALIDATION.md`](T0-ISHA-VALIDATION.md)),
+> so `unified` intentionally diverges from history — daily-changing times in transition months
+> (Feb/Mar/Sep/Oct), ~90% fidelity, R8 warnings. **Safety rules R1–R11 stay hard gates in both
+> models;** only fidelity/stability are informational under `unified`.
+
+**Roll back to validated behaviour:** set `ishaModel: "resolver"` in
+[`src/lib/prayerEngine.js`](src/lib/prayerEngine.js), then `npm run build`. (Or `git checkout main~1`.)
+The resolver code is intact — no other change needed.
+
 ## 8. Rule change log
 - v1 — historic attractors + clamp (R1).
 - v2 — whole-month-safe resolver (grid, before sunrise).
