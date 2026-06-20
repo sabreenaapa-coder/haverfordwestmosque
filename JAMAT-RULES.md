@@ -138,25 +138,36 @@ RESULT: PASS
 3. `npm run verify` — begin times still match the archive (median 1 min).
 4. `npm run build` and `npm run export-csv`.
 
-## 10. Isha model (EXPERIMENTAL) & one-line rollback
+## 10. Isha model & the "After Adhaan" attractor
 
 `DEFAULT_CONFIG.ishaModel` selects how the Isha Jamat is produced:
 
-- **`"resolver"`** — historic attractor + stability resolver (validated, audit-clean default:
-  ≤2 values/month, 100% historical fidelity). **This is option 1 — the safe rollback.**
-- **`"unified"`** — the experimental Unified Formula:
-  `Final = max(ceilGrid(Begins), min(Attractor, ceilGrid(Begins + MaxDelay)))`, with a
-  begins-dependent burden ceiling (`config.ishaBurden`); collapses to "After Adhaan" at the begin
-  time. **Currently active.**
+- **`"resolver"`** — historic attractor + stability resolver. **Active (the validated default,
+  aligned with the T0 finding that the archive is discrete policy clusters).** ≤2 values/month,
+  audit-clean (R8 PASS, fidelity 97%).
+- **`"unified"`** — experimental Unified Formula
+  (`max(ceilGrid(Begins), min(Attractor, ceilGrid(Begins+MaxDelay)))`). T0 showed it produces
+  daily-changing times in transition months, so it is **off**. Code retained behind the flag for
+  comparison; see [`T0-ISHA-VALIDATION.md`](T0-ISHA-VALIDATION.md) and branch `unified-isha-formula`.
 
-> **T0 caveat:** the archive is *discrete policy clusters* (see [`T0-ISHA-VALIDATION.md`](T0-ISHA-VALIDATION.md)),
-> so `unified` intentionally diverges from history — daily-changing times in transition months
-> (Feb/Mar/Sep/Oct), ~90% fidelity, R8 warnings. **Safety rules R1–R11 stay hard gates in both
-> models;** only fidelity/stability are informational under `unified`.
+**Resolver Isha attractors** (`jamat.isha.byMonth`) are calibrated to the archive (T0):
 
-**Roll back to validated behaviour:** set `ishaModel: "resolver"` in
-[`src/lib/prayerEngine.js`](src/lib/prayerEngine.js), then `npm run build`. (Or `git checkout main~1`.)
-The resolver code is intact — no other change needed.
+| Jan | Feb | Mar | Apr | May | Jun | Jul | Aug | Sep | Oct | Nov | Dec |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 18:45 | 20:00 | 21:15 | **After Adhaan** | **22:30** | **After Adhaan** | **After Adhaan** | **After Adhaan** | 21:10 | **20:30** | 18:45 | 18:45 |
+
+- A **numeric** value is a held clock time. **"After Adhaan"** is a literal policy value: pray at
+  the adhan, one stable value all month (Apr/Jun/Jul/Aug — confirmed by T0; Jun/Jul also fall in the
+  persistent-twilight window).
+- **Begins-overtake collapse:** for a numeric month, when Isha *Begins* rises past the held time
+  (grid-ceiling of Begins > attractor, e.g. **May 22:30 → After** from ~22 May; late Mar), the row
+  shows "After Adhaan" — a single clean transition, no daily churn.
+- **Safety net:** R1 (≥ Begins) and **R4 (≤ 23:00)** are the hard caps; `ishaBurden.hardCapMin`
+  (180 min) is a never-bind absolute backstop. A tight delay cap is deliberately *not* used because
+  it would bind in autumn (Begins+cap moves daily) and reintroduce churn.
+
+**Switch models:** set `ishaModel` in [`src/lib/prayerEngine.js`](src/lib/prayerEngine.js), then
+`npm run build`. Safety rules R1–R11 are hard gates in both models.
 
 ## 8. Rule change log
 - v1 — historic attractors + clamp (R1).

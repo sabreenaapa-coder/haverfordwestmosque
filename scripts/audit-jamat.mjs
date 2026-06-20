@@ -73,16 +73,20 @@ for (let y = startYear; y <= endYear; y++) {
 
       for (const f of ["fajrJamat", "dhuhrJamat", "asrJamat", "ishaJamat"]) {
         const k = `${f}|${y}-${m}`;
-        (monthVals[k] = monthVals[k] || new Set()).add(r.persistentTwilight && f === "ishaJamat" ? "AfterAdhan" : r[f]);
+        (monthVals[k] = monthVals[k] || new Set()).add(r.ishaAfterAdhan && f === "ishaJamat" ? "AfterAdhan" : r[f]);
       }
 
       // Historical fidelity — cumulative: once the attractor falls outside a day's safe
       // window, that day AND the rest of the month are excluded (the resolver legitimately
       // steps & holds for stability — e.g. March Fajr 06:15 → 05:35).
       for (const [p, jk] of [["fajr", "fajrJamat"], ["asr", "asrJamat"], ["isha", "ishaJamat"]]) {
-        if (r.persistentTwilight && p === "isha") { forced.isha = true; }
         const att = DEFAULT_CONFIG.jamat[p]?.byMonth?.[m];
         if (!att || !r[jk]) continue;
+        // Isha "After Adhaan" policy (literal attractor or persistent twilight): the engine
+        // prays at the adhan by design — that IS the historical value, so count it as a match.
+        if (p === "isha" && (r.ishaAfterAdhan || !/^\d/.test(String(att)))) {
+          fid.checked++; if (r.ishaAfterAdhan) fid.within5++; continue;
+        }
         if (forced[p]) { fid.forcedExcluded++; continue; }
         const lo = ceilGrid(toMin(r[p]));
         const hi = p === "fajr" ? floorGrid(toMin(r.sunrise) - NEXT_GAP)

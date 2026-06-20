@@ -46,9 +46,13 @@ export const DEFAULT_CONFIG = {
   //      Final = max(ceilGrid(Begins), min(Attractor, ceilGrid(Begins + MaxDelay)))
   //   where MaxDelay is a burden ceiling that shrinks as Isha Begins gets later, so
   //   late-spring/summer naturally collapse to "After Adhaan" (Final == ceilGrid(Begins)).
-  ishaModel: "unified",
+  ishaModel: "resolver",
   ishaBurden: {
-    hardCapMin: 75,            // absolute safety cap on delay (never exceeded)
+    // Absolute backstop on Isha-Jamat delay after Begins. A TIGHT cap (e.g. 75) would
+    // bind in autumn (begins+cap moves daily -> churn) and fight the held attractor, so
+    // this is set as a never-bind safety net; the real ≤23:00 limit is R4, and the
+    // spring/summer "After Adhaan" comes from the attractor + the begins-overtake collapse.
+    hardCapMin: 180,
     // Allowed delay (minutes) as a function of Isha BEGINS time. First matching row wins.
     steps: [
       { upto: "18:30", maxDelay: 60 },
@@ -73,7 +77,9 @@ export const DEFAULT_CONFIG = {
     dhuhr: { kind: "monthly", byMonth: { 1: "13:30", 2: "13:30", 3: "13:30", 4: "13:30", 5: "13:30", 6: "13:30", 7: "13:30", 8: "13:30", 9: "13:30", 10: "13:30", 11: "13:30", 12: "13:30" } },
     asr: { kind: "monthly", byMonth: { 1: "14:45", 2: "16:00", 3: "18:00", 4: "18:40", 5: "18:45", 6: "18:45", 7: "18:45", 8: "18:45", 9: "18:15", 10: "17:05", 11: "15:15", 12: "14:45" } },
     maghrib: { kind: "offset", base: "maghrib", minutes: 0 },
-    isha: { kind: "monthly", byMonth: { 1: "18:45", 2: "20:00", 3: "21:15", 4: "22:15", 5: "22:15", 6: "22:30", 7: "22:30", 8: "21:30", 9: "21:00", 10: "20:00", 11: "18:45", 12: "18:45" } },
+    // Numeric = a held clock time; "After Adhaan" = pray at the adhan (a real historical
+    // policy value, confirmed by T0 for the late-spring/summer months). See T0-ISHA-VALIDATION.md.
+    isha: { kind: "monthly", byMonth: { 1: "18:45", 2: "20:00", 3: "21:15", 4: "After Adhaan", 5: "22:30", 6: "After Adhaan", 7: "After Adhaan", 8: "After Adhaan", 9: "21:00", 10: "20:30", 11: "18:45", 12: "18:45" } },
   },
   // Per-day manual overrides keyed by ISO date -> { fajr:"HH:MM", fajrJamat:"HH:MM", ... }
   overrides: {},
@@ -369,10 +375,27 @@ export function computeJamats(year, month, day, begins, config = DEFAULT_CONFIG)
     jamats.isha = clampJamatToBegin(fromMin(r.min), begins.isha);
     jamats.ishaAfterAdhan = r.after;
   } else {
-    // Resolver model (default), or persistent twilight (always "After Adhaan").
-    const v = resolveJamatForDay(year, month, day, "isha", config);
-    jamats.isha = clampJamatToBegin(v, begins.isha);
-    jamats.ishaAfterAdhan = !!begins.ishaPersistentTwilight;
+    // Resolver model (default). Historic attractor, held for stability, bounded by safety.
+    const att = config.jamat.isha?.byMonth?.[month];
+    const beginsMin = toMin(begins.isha);
+    const floor = ceilGrid(beginsMin);
+    if (begins.ishaPersistentTwilight || (att != null && !/^\d/.test(String(att)))) {
+      // Persistent twilight, or a literal "After Adhaan" policy month (Apr/Jun/Jul/Aug):
+      // pray at the adhan — one stable value all month, no daily churn.
+      jamats.isha = clampJamatToBegin(fromMin(floor), begins.isha);
+      jamats.ishaAfterAdhan = true;
+    } else {
+      let vmin = toMin(resolveJamatForDay(year, month, day, "isha", config)); // held, R1–R4 safe
+      // Burden safety-net cap: a Jamat is never absurdly long after Isha begins.
+      const cap = config.ishaBurden?.hardCapMin;
+      if (cap != null && vmin > beginsMin + cap) vmin = ceilGrid(beginsMin + cap);
+      // "After Adhaan" only when Begins has genuinely OVERTAKEN the held attractor (e.g. late
+      // May), i.e. the grid-ceiling of Begins is past the configured time. A Jamat that merely
+      // lands in the same 5-min cell as Begins stays its numeric value (no spurious flip).
+      const attractorMin = toMin(att);
+      jamats.ishaAfterAdhan = attractorMin != null && floor > attractorMin;
+      jamats.isha = clampJamatToBegin(fromMin(vmin), begins.isha);
+    }
   }
   // Second Isha jamat during persistent twilight (one hour after Maghrib, on the grid).
   if (begins.ishaPersistentTwilight) {
