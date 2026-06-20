@@ -1,0 +1,353 @@
+:root {
+  --gold: #c79a3a;
+  --gold-light: #e7c66b;
+  /* Seasonal canvas (summer default) — overridden by .theme-* classes */
+  --space-top: #161d44;
+  --space-bot: #090d20;
+  --glow-a: rgba(96, 104, 190, 0.45);
+  --glow-b: rgba(40, 120, 140, 0.22);
+  --panel: rgba(248, 245, 236, 0.96); /* frosted table panel */
+  --line: #d8cfb4;
+  --fri: #efe0b4;
+  --ink: #20242c;
+  --shadow: 0 10px 34px rgba(0, 0, 0, 0.45);
+  --radius: 15px;
+  --a4-w: 210mm;
+  --a4-h: 297mm;
+  --disp: "Montserrat", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: #0a0e1f;
+  color: var(--ink);
+  font-family: var(--body);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------------- Toolbar ---------------- */
+.toolbar {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 16px; color: #fff;
+  background: linear-gradient(180deg, #131a3e, #0c1230);
+  box-shadow: 0 2px 16px rgba(0,0,0,.5); border-bottom: 1px solid #ffffff14;
+}
+.toolbar select, .toolbar button, .toolbar input {
+  font: inherit; border-radius: 9px; border: 1px solid #00000022;
+  padding: 7px 10px; background: #fff; color: var(--ink); cursor: pointer;
+}
+.toolbar .tb-left { display: flex; gap: 6px; align-items: center; }
+.toolbar button:hover { background: #f0ead7; }
+.toolbar .primary { background: var(--gold); color: #1a1405; border-color: transparent; font-weight: 700; }
+.toolbar .primary:hover { background: var(--gold-light); }
+.seg { display: inline-flex; background: #ffffff1f; border-radius: 11px; padding: 3px; }
+.seg button { background: transparent; color: #fff; border: none; padding: 6px 14px; }
+.seg button.on { background: #fff; color: var(--ink); font-weight: 600; }
+.tb-right { display: flex; gap: 8px; align-items: center; }
+.menu { position: relative; }
+.menu summary { list-style: none; background: #fff; color: var(--ink); border-radius: 9px; padding: 7px 12px; cursor: pointer; }
+.menu summary::-webkit-details-marker { display: none; }
+.menu-pop {
+  position: absolute; right: 0; top: 110%; background: #fff; color: var(--ink);
+  border-radius: 11px; box-shadow: var(--shadow); padding: 10px; display: grid; gap: 8px; min-width: 240px;
+}
+.menu-pop button { width: 100%; text-align: left; }
+.menu-pop .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.menu-pop input { width: 64px; }
+
+/* ---------------- Layout ---------------- */
+.poster-scroll { display: flex; justify-content: center; padding: 26px 12px 60px; }
+.year-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 18px; padding: 24px; align-items: start;
+}
+.year-cell { cursor: pointer; overflow: hidden; border-radius: 10px; box-shadow: var(--shadow); height: calc(var(--a4-h) * .46); }
+.year-cell .poster { transform: scale(.46); transform-origin: top left; }
+.year-cell:hover { outline: 3px solid var(--gold); }
+.footer-credit { text-align: center; color: #9aa0c0; font-size: 12px; padding: 8px 16px 40px; }
+
+/* ---------------- Poster (A4 — publication geometry) ----------------
+   A4 = 210 x 297mm. 15mm margins all round -> 180 x 267mm content box.
+   Vertical budget (267mm): Header 42 + gap 8 + Main 175 + gap 7 + Footer 35. */
+.poster {
+  position: relative; width: var(--a4-w); height: var(--a4-h);
+  color: var(--ink); box-shadow: var(--shadow); overflow: hidden;
+  --accent: var(--gold); --bg-photo: none;
+  --grade: rgba(10,16,34,.30);          /* light, near-neutral veil — keeps photo colour natural */
+  --vignette: rgba(0,0,0,.62);          /* edge darkening focuses the eye on the table */
+  background-color: #0c1326;
+}
+/* Photo layer — SHARP, full-resolution photographs (no blur), exactly as the
+   manual archive posters used them: the image stays crisp and natural-coloured;
+   it is the overlay + vignette below (not blur) that makes the table dominate. */
+.poster::after {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background-image: var(--bg-photo); background-size: cover; background-position: center;
+}
+/* Light neutral veil + strong vignette over the photo (draws attention to the
+   calendar, the way the archives darkened the margins around the table). */
+.poster::before {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background:
+    radial-gradient(130% 92% at 50% 44%, transparent 34%, var(--vignette) 100%),
+    linear-gradient(var(--grade), var(--grade));
+}
+/* ---- Seasonal colour treatment (light natural veil + accent). The background
+   PHOTO is set per-month inline (each month has its own image: m01.jpg … m12.jpg);
+   the season only controls the veil tint + accent so colour stays true-to-photo. ---- */
+.poster.theme-winter  { --grade: rgba(20,34,58,.30); --accent: #9fb8d8; } /* blue-grey */
+.poster.theme-spring  { --grade: rgba(14,36,24,.28); --accent: #7fc59b; } /* forest green */
+.poster.theme-summer  { --grade: rgba(12,32,44,.28); --accent: #79c0cf; } /* deep teal */
+.poster.theme-autumn  { --grade: rgba(34,22,8,.30);  --accent: #e0a85e; } /* warm amber */
+/* Ramadan: the golden door of the Ka'bah (kiswah calligraphy) — a sharp gold
+   photograph on a deep warm ground; only a light veil so the gold stays bright
+   and gold (never red), matching the brass-and-gold archive Ramadan poster. */
+.poster.theme-ramadan { --accent: #e7c66b; --grade: rgba(18,11,3,.30); --vignette: rgba(8,5,1,.62); }
+.poster.theme-ramadan::after { background-color: #140d05; }
+
+/* Seasonal accent rule framing the (cream) table card. */
+.poster .table-wrap { border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); border-top: 2.2px solid var(--accent); }
+/* Autumn: a touch warmer table tint (not orange) */
+.poster.theme-autumn .table-wrap { background: linear-gradient(0deg, #fcf4e5, #fdf7ec); }
+
+/* Floating text sits on subtle translucent bands (as the manual posters do) now the
+   photo is more visible — keeps it legible without heavy boxes. */
+.islamic-band { background: linear-gradient(90deg, transparent, rgba(9,13,30,.55) 14%, rgba(9,13,30,.55) 86%, transparent); }
+.special-empty { background: rgba(9,13,30,.5); border-radius: 999px; padding: 1mm 5mm; color: #eef0ff; }
+.legend { background: rgba(9,13,30,.55); border-radius: 999px; padding: 1.5mm 6mm; }
+.poster-footer { background: rgba(9,13,30,.5); border-radius: var(--radius); padding: 0 4mm; }
+.legend, .twilight-note, .jummah, .islamic-band, .special-chip { text-shadow: 0 1px 4px rgba(0,0,0,.55); }
+/* 15mm safe margin on all sides. Layered vertical budget (267mm):
+   Header 32 + Islamic 9 + Special 12 + Grid 150 + Base 35 + Footer 20 + URL 9 = 267. */
+.poster-inner { position: absolute; inset: 10mm; z-index: 2; display: flex; flex-direction: column; }
+
+.poster-header { height: 28mm; flex: none; margin-bottom: 4mm; }
+.header-banner {
+  height: 100%; display: grid; grid-template-columns: auto 1fr auto; align-items: stretch;
+  background: linear-gradient(180deg, rgba(20,26,62,.52), rgba(13,18,46,.62)); /* translucent — photo shows through */
+  border: 1px solid #ffffff2e; border-radius: var(--radius); overflow: hidden; box-shadow: 0 4px 16px #0006;
+}
+.brand { display: flex; align-items: center; justify-content: center; padding: 4px 12px; background: #fff; }
+.brand-logo { height: 23mm; width: auto; display: block; }
+.contact { align-self: center; font-size: 8.5pt; line-height: 1.6; padding: 6px 16px; color: #e9ecff; }
+.month-badge {
+  background: linear-gradient(180deg, var(--gold-light), var(--gold)); color: #1a1405;
+  padding: 6px 22px; text-align: center; display: flex; flex-direction: column; justify-content: center;
+}
+.month-badge .m-name { font-family: var(--disp); font-size: 18pt; font-weight: 800; line-height: 1; letter-spacing: .5px; }
+.month-badge .m-year { font-family: var(--disp); font-size: 13pt; font-weight: 700; }
+/* Editorial contrast: title is thin + ultra-tracked (vs the massive bold gold month). */
+.islamic-band {
+  height: 8mm; flex: none; display: flex; align-items: center; justify-content: center;
+  color: var(--gold-light); font-family: var(--body); font-weight: 300; letter-spacing: 0.3em;
+  font-size: 11pt; text-transform: uppercase; text-shadow: 0 1px 8px #000a; padding-left: 0.3em;
+  white-space: nowrap;
+}
+
+/* Special dates sub-header band */
+.special-band {
+  height: 10mm; flex: none; display: flex; align-items: center; justify-content: center;
+  gap: 4mm; padding: 0 4px;
+}
+.special-chip {
+  display: flex; align-items: center; gap: 7px; padding: 3px 11px; border-radius: 999px;
+  background: linear-gradient(180deg, #20284e, #161c3c); border: 1px solid var(--gold);
+  box-shadow: 0 2px 8px #0006; max-width: 48%;
+}
+.special-chip .sc-day { font-family: var(--disp); font-weight: 800; font-size: 8.5pt; color: var(--gold-light); white-space: nowrap; }
+.special-chip .sc-label { font-size: 8.5pt; color: #eef0ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Civic chips (UK clock changes) — a cooler slate accent distinguishes them from the
+   gold Islamic-date chips, while keeping the same pill so the band reads as one row. */
+.civic-chip { background: linear-gradient(180deg, #1c2c44, #142033); border-color: #6aa0d8; }
+.civic-chip .sc-day { color: #bcd6f5; }
+.civic-chip .sc-clock { font-size: 8.5pt; line-height: 1; filter: grayscale(.1); }
+.special-empty { font-size: 9pt; letter-spacing: 2px; color: #aab0d8; text-transform: uppercase; font-family: var(--disp); }
+
+.poster-body { height: 173mm; flex: none; margin-bottom: 4mm; }
+/* Community panel (24mm fixed): asymmetric 65/35 split (Youth 65% | Donate 35%) */
+.base-split { height: 24mm; flex: none; display: grid; grid-template-columns: 61fr 39fr; gap: 4mm; }
+.banner {
+  display: flex; align-items: center; gap: 3mm; padding: 3mm; border-radius: var(--radius);
+  background: linear-gradient(135deg, #1b2350, #11163600); border: 1px solid var(--gold);
+  box-shadow: 0 5px 18px #0007; overflow: hidden;
+}
+.banner-thumb { height: 18mm; width: 18mm; object-fit: cover; border-radius: 8px; flex: none; box-shadow: 0 2px 8px #0008; }
+.banner-text { display: flex; flex-direction: column; gap: 1mm; min-width: 0; }
+.banner-title { font-family: var(--disp); font-weight: 800; font-size: 13.5pt; color: var(--gold-light); line-height: 1; letter-spacing: .5px; }
+.banner-sub { font-size: 8pt; color: #fff; font-weight: 600; }
+.banner-meta { font-size: 7pt; color: #c7cdf0; white-space: nowrap; letter-spacing: -0.1px; }
+/* Donate tile — crafted to match the reflection card: eyebrow, serif headline,
+   gold rule, supporting line, and a larger framed QR with a "scan to give" cue. */
+.donate-banner { background: linear-gradient(140deg, #efd79a 0%, #d8b65c 55%, #caa544 100%); border-color: #fff8; justify-content: space-between; gap: 3.5mm; padding: 3mm 3.5mm; box-shadow: 0 5px 18px #0007, inset 0 0 0 1px #fff4; }
+.donate-text { display: flex; flex-direction: column; justify-content: center; gap: 0.8mm; min-width: 0; }
+.d-title { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-weight: 600; font-size: 12.5pt; line-height: 1.0; color: #241a04; }
+.d-rule { width: 13mm; height: 1pt; background: #6e520f; opacity: .5; margin: 0.2mm 0; }
+.d-line { font-size: 7pt; font-weight: 600; line-height: 1.15; color: #463507; }
+.donate-qr { display: flex; flex-direction: column; align-items: center; gap: 1mm; flex: none; }
+.banner-qr { height: 17mm; width: 17mm; object-fit: contain; background: #fff; padding: 1.4mm; border-radius: 6px; box-shadow: 0 3px 10px #0006, 0 0 0 2px #ffffff, 0 0 0 3.4px #8a6a1a55; }
+.qr-cap { font-family: var(--disp); font-weight: 800; font-size: 6.4pt; letter-spacing: 1.5px; text-transform: uppercase; color: #5e470d; }
+/* Ramadan spiritual panel (Ramadan mode) */
+.ramadan-banner { background: linear-gradient(135deg, #3a2766, #1c1340); border-color: var(--gold); }
+.rmd-icon { font-size: 22pt; color: var(--gold-light); flex: none; filter: drop-shadow(0 0 6px #0008); line-height: 1; }
+/* Extremely subtle geometric Ramadan motifs — noticed only on close viewing */
+.rmd-motif { position: absolute; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.rmd-crescent { position: absolute; top: 16mm; right: -6mm; width: 60mm; height: 60mm; border-radius: 50%;
+  background: var(--gold-light); opacity: .05;
+  -webkit-mask: radial-gradient(circle at 68% 32%, transparent 56%, #000 57%);
+          mask: radial-gradient(circle at 68% 32%, transparent 56%, #000 57%); }
+.rmd-lantern { position: absolute; bottom: 30mm; left: 2mm; width: 22mm; height: 32mm; opacity: .045;
+  background:
+    linear-gradient(var(--gold-light), var(--gold-light)) center 4mm / 2mm 24mm no-repeat,
+    radial-gradient(circle at 50% 10%, var(--gold-light) 0 1.4mm, transparent 1.6mm),
+    radial-gradient(120% 70% at 50% 50%, transparent 48%, var(--gold-light) 49% 51%, transparent 52%);
+  border: 1.4mm solid var(--gold-light); border-radius: 4mm 4mm 6mm 6mm;
+  -webkit-mask: linear-gradient(#000, #000); }
+.dot.rmd-swatch { background: #f7edcd; border: 1px solid var(--gold); border-radius: 2px; box-shadow: 0 0 4px #e7c66b88; }
+
+/* Monthly Reflection — editorial pull-quote (hadith is the headline) */
+.reflection-banner { padding-left: 7mm; }
+.reflection { display: flex; flex-direction: column; justify-content: center; gap: 0.5mm; min-width: 0; position: relative; }
+.reflection::before { /* hanging quotation mark, magazine pull-quote style */
+  content: "\201C"; position: absolute; top: -3.5mm; left: -5.5mm;
+  font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600;
+  font-size: 30pt; line-height: 1; color: var(--gold); opacity: .5;
+}
+.r-quote { margin: 0; font-family: "Cormorant Garamond", Georgia, serif; font-style: italic;
+  font-weight: 600; font-size: 12.8pt; line-height: 1.1; color: #fff; letter-spacing: .2px; }
+.r-attrib { font-family: var(--disp); font-weight: 700; font-size: 7.4pt; letter-spacing: 1px;
+  text-transform: uppercase; color: var(--gold-light); margin-top: 0.4mm; }
+.r-attrib .pbuh { font-family: var(--body); }
+.r-src { font-size: 6.5pt; color: #9aa0c8; }
+.r-youth { font-size: 6.8pt; color: #aeb4d6; margin-top: 0.8mm; padding-top: 0.8mm; border-top: 0.4pt solid #ffffff22; }
+
+/* Laylat al-Qadr nights (Ramadan 20/22/24/26/28) — premium gold marker + soft glow,
+   not a spreadsheet fill. A double gold side-bar denotes the blessed nights. */
+.prayer-table tbody tr.qadr td { background: #faf4e2 !important; box-shadow: inset 0 0 7px #e7c66b3a; }
+.prayer-table tbody tr.qadr td.jamat { background: #efe5c3 !important; }
+.prayer-table tbody tr.qadr td.date {
+  box-shadow: inset 3px 0 0 #c79a3a, inset 6px 0 0 #f1d98c;
+  color: #8a5a0c; font-weight: 800;
+}
+.dot.qadr-dot { background: linear-gradient(135deg, #e7c66b, #c79a3a); box-shadow: 0 0 5px #e7c66b; }
+.qadr-chip { border-color: var(--gold-light); }
+
+/* ---------------- Table (frosted panel, fills the 175mm main block) ---------------- */
+.table-wrap {
+  height: 100%; box-sizing: border-box; padding: 2mm; border-radius: var(--radius);
+  background: var(--panel); backdrop-filter: blur(3px);
+  box-shadow: 0 8px 26px #0007, inset 0 0 0 1px #ffffff66; overflow: hidden;
+}
+.prayer-table { width: 100%; height: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9.5pt; font-weight: 600; font-variant-numeric: tabular-nums; }
+.prayer-table th, .prayer-table td { border: 1px solid var(--line); text-align: center; padding: 0 3px; vertical-align: middle; line-height: 1.05; white-space: nowrap; }
+/* FIXED 31-row grid: header 10mm + 31 equal day rows fill the 169mm body (173mm
+   block − 4mm padding). Every month — 28 to 31 days — is the SAME table rectangle;
+   short months pad with blank rows. */
+.prayer-table thead tr { height: 5mm; }
+.prayer-table tbody tr { height: calc((169mm - 10mm) / 31); }
+.prayer-table tbody tr.blank td { background: #fbf8ef; }
+.prayer-table tbody tr.blank:nth-child(even) td { background: #f4efe0; }
+/* Persistent-twilight Isha-Jamat fits on one line at any column width */
+.prayer-table td.after-adhan { font-size: 6.6pt; font-weight: 700; letter-spacing: -0.2px; }
+/* Ramadan: emphasise the Suhoor (Fajr) and Iftar (Maghrib) columns */
+.prayer-table td.rmd-col { background: #f7edcd; font-weight: 800; color: #6b5212; }
+.prayer-table tbody tr.even td.rmd-col { background: #f1e6bd; }
+.prayer-table thead th.rmd-col { background: linear-gradient(180deg, #6a4f1c, #4a3712); color: #ffe9ad; }
+.mon-abbr { font-size: 6.4pt; font-weight: 600; color: #8a8164; }
+.prayer-table col.c-date { width: 6%; } .prayer-table col.c-dow { width: 7%; } .prayer-table col.c-isl { width: 8%; }
+.prayer-table col.c-time { width: 8.1%; }
+.prayer-table thead th {
+  background: linear-gradient(180deg, #1b2350, #141a3c); color: #fff; font-family: var(--disp);
+  font-size: 7.4pt; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; padding: 4px 2px;
+  border-color: #34407a;
+}
+.prayer-table thead tr:nth-child(2) th { background: #232b58; font-size: 6.9pt; }
+.prayer-table td.date { font-weight: 700; }
+.prayer-table td.dow { color: #555; }
+.prayer-table td.jamat { background: #ece3c6; font-weight: 600; }
+.prayer-table tbody tr.even td { background-color: #fcf9f1; }
+.prayer-table tbody tr.even td.jamat { background: #e7ddbd; }
+/* Friday: gold indicator marker only (data stays dominant) */
+.prayer-table tbody tr.fri td.date { box-shadow: inset 3px 0 0 var(--gold); color: #9a7414; font-weight: 800; }
+.prayer-table tbody tr.today td { box-shadow: inset 0 0 0 2px var(--gold); }
+.prayer-table tbody tr:hover td { background: #fff4d6; cursor: pointer; }
+.islamic-col { background: #f1ead5; }
+/* Curated, publication-style highlights: a colour-coded left marker + a soft wash,
+   so special days read as intentionally marked, not spreadsheet-filled. */
+.prayer-table tbody tr.whiteday td { background: #f9f1da !important; }   /* White Days: gold */
+.prayer-table tbody tr.whiteday td.jamat { background: #efe4c0 !important; }
+.prayer-table tbody tr.whiteday td.date { box-shadow: inset 3px 0 0 #c79a3a; }
+.prayer-table tbody tr.newyear td { background: #ecf4e8 !important; }    /* Islamic New Year: green */
+.prayer-table tbody tr.newyear td.jamat { background: #d9e8d3 !important; }
+.prayer-table tbody tr.newyear td.date { box-shadow: inset 3px 0 0 #3f9d57; }
+/* School holidays span weeks, so the tint is lighter/cooler than the one-day
+   highlights. Declared BEFORE .tinted so a Bank-Holiday (amber) wins on overlap. */
+.prayer-table tbody tr.schoolhol td { background: #e9f3f6 !important; }  /* School holiday: teal */
+.prayer-table tbody tr.schoolhol td.jamat { background: #d7e9ef !important; }
+.prayer-table tbody tr.schoolhol td.date { box-shadow: inset 3px 0 0 #3a8fb0; }
+.prayer-table tbody tr.tinted td { background: #fdeedd !important; }     /* Holiday: orange */
+.prayer-table tbody tr.tinted td.jamat { background: #f4d7b4 !important; }
+.prayer-table tbody tr.tinted td.date { box-shadow: inset 3px 0 0 #e0902f; }
+.moon { vertical-align: -2px; margin-right: 3px; filter: drop-shadow(0 0 3px #ffffffcc); }
+.leg-moon { display: inline-flex; align-items: center; gap: 4px; }
+/* Continuation connector (replaces literal ditto marks) */
+.cont { display: inline-block; width: 12px; height: 0; border-top: 1.4px dotted #b6ad92; vertical-align: middle; opacity: .8; }
+
+.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 3px; vertical-align: middle; }
+.dot.white { background: #fff; border: 1px solid #b9b9b9; box-shadow: 0 0 4px #ffffffcc; }
+.dot.fri-dot { background: var(--gold); box-shadow: 0 0 5px var(--gold); }
+.dot.twilight { background: #6aa0d8; box-shadow: 0 0 5px #6aa0d8; }
+
+/* ---------------- Legend zone (8mm) ---------------- */
+.legend-zone { height: 8mm; flex: none; display: flex; align-items: center; justify-content: center; }
+.legend { display: flex; gap: 8mm; justify-content: center; align-items: center; font-size: 7.8pt; color: #cfd4f0; white-space: nowrap; }
+.legend > span { display: inline-flex; align-items: center; gap: 3mm; }
+/* ---------------- Footer (12mm): twilight 70% | Jummah 30% ---------------- */
+.poster-footer { height: 12mm; flex: none; display: grid; grid-template-columns: 70fr 30fr; gap: 4mm; align-items: center; }
+.twilight-note { font-size: 8.3pt; line-height: 1.4; color: #d9def5; }
+.jummah {
+  display: flex; align-items: center; justify-content: flex-end; gap: 7px;
+  font-family: var(--disp); color: #fff; text-align: right;
+}
+.jummah .j-label { font-size: 8pt; font-weight: 700; color: #e9ecff; letter-spacing: .3px; }
+.jummah .j-time { font-size: 12.5pt; font-weight: 800; color: var(--gold-light); line-height: 1; }
+.jummah .j-sub { font-size: 6.6pt; font-weight: 600; color: #c7cdf0; letter-spacing: .2px; margin-top: .3mm; }
+.mosque-mark { color: var(--gold-light); flex: none; filter: drop-shadow(0 0 4px #0008); }
+.web-banner {
+  height: 6mm; flex: none; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(180deg, #10163a, #0a0e22); color: var(--gold-light);
+  font-family: var(--disp); font-weight: 800; letter-spacing: 0.08em;
+  font-size: 9pt; border-top: 2px solid var(--gold); text-transform: lowercase;
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+.dot.newyear-dot { background: #3f9d57; box-shadow: 0 0 5px #3f9d57; }
+
+/* ---------------- Modal ---------------- */
+.modal-backdrop { position: fixed; inset: 0; background: #000a; display: grid; place-items: center; z-index: 50; }
+.modal { background: #fff; border-radius: 14px; padding: 20px; width: min(520px, 92vw); box-shadow: var(--shadow); }
+.modal h3 { margin: 0 0 4px; }
+.modal .hint { color: #666; font-size: 13px; margin: 0 0 14px; }
+.edit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.edit-grid label { display: flex; flex-direction: column; font-size: 12px; gap: 3px; }
+.edit-grid input { padding: 6px; border: 1px solid #ccc; border-radius: 8px; font: inherit; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+.modal-actions .primary { background: var(--gold); color: #1a1405; border: none; padding: 9px 16px; border-radius: 9px; cursor: pointer; font-weight: 700; }
+.modal-actions button { padding: 9px 16px; border-radius: 9px; border: 1px solid #ccc; background: #fff; cursor: pointer; }
+
+/* ---------------- Print ---------------- */
+@media print {
+  @page { size: A4 portrait; margin: 0; }
+  body { background: #fff; }
+  .no-print { display: none !important; }
+  .poster-scroll { padding: 0; }
+  .poster {
+    box-shadow: none; width: 210mm; min-height: 297mm;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .table-wrap { backdrop-filter: none; }
+  .year-grid { display: block; padding: 0; }
+  .year-cell { height: auto; box-shadow: none; border-radius: 0; page-break-after: always; overflow: visible; }
+  .year-cell .poster { transform: none; }
+}

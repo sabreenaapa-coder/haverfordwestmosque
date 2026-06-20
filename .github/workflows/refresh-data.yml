@@ -1,0 +1,52 @@
+name: Refresh holiday data
+
+# Periodically refresh the UK bank-holiday + Pembrokeshire school-holiday data and open
+# a PULL REQUEST with any changes — a human reviews the dates before they go live (the
+# council page has no official feed, so scraped school dates must never auto-publish).
+on:
+  schedule:
+    - cron: "0 3 1 * *"   # 03:00 UTC on the 1st of each month
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Refresh bank holidays (official gov.uk feed)
+        run: node scripts/fetch-holidays.mjs
+
+      - name: Refresh school holidays (best-effort scrape; non-fatal)
+        run: node scripts/fetch-school-holidays.mjs || echo "school-holiday scrape skipped (unreachable or layout changed) — bank holidays still refreshed"
+
+      - name: Sanity-check the engine still builds + audit passes
+        run: |
+          npm ci
+          npm run audit
+
+      - name: Open a PR with any data changes
+        uses: peter-evans/create-pull-request@v6
+        with:
+          branch: chore/refresh-holiday-data
+          commit-message: "chore: refresh bank/school holiday data"
+          title: "Refresh holiday data (bank + school)"
+          body: |
+            Automated refresh of `src/data/bankHolidays.js` (official gov.uk feed) and a
+            best-effort scrape of Pembrokeshire term holidays into
+            `src/data/schoolHolidays.js` (derived from the college academic calendar).
+
+            **Review the school-holiday dates before merging** — the scrape is heuristic,
+            and the college summer term ends earlier than schools' (verify/extend summer):
+            - College source: https://www.pembrokeshire.ac.uk/the-college/calendar/
+            - Council school terms (authoritative cross-check): https://www.pembrokeshire.gov.uk/pembrokeshire-schools/term-dates-and-school-holidays
+          add-paths: |
+            src/data/bankHolidays.js
+            src/data/schoolHolidays.js
