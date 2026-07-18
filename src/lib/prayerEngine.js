@@ -94,8 +94,8 @@ export const DEFAULT_CONFIG = {
     name: "Haverfordwest Mosque",
     addressLine: "1 Cherry Grove, Haverfordwest, Pembrokeshire, SA61 2NZ",
     phones: ["07595998350", "01437 765791"],
-    email: "info@haverfordwestmosque.org.uk",
-    website: "www.haverfordwestmosque.org.uk",
+    email: "sabreenaapa@gmail.com",
+    website: "mustafayunis.co.uk",
     jummahLabel: "Jummah Khutbah",
     // Jummah khutbah START is policy 13:30, UNLESS that would leave < jummahDurationMin
     // before ‘Asr begins (khutbah + prayer ≈ 35 min must finish before ‘Asr) — then it
