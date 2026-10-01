@@ -17,11 +17,15 @@
 //
 // Each entry is an INCLUSIVE closed range of non-school days; `from`/`to` are ISO dates.
 export const SCHOOL_HOLIDAYS = [
-  { name: "May half term", from: "2026-05-23", to: "2026-05-31" },
-  { name: "Summer holidays", from: "2026-07-21", to: "2026-08-31" },
   { name: "October half term", from: "2026-10-24", to: "2026-11-01" },
-  { name: "Christmas holidays", from: "2026-12-19", to: "2027-01-03" },
+  { name: "Christmas holidays", from: "2026-12-18", to: "2027-01-03" },
   { name: "February half term", from: "2027-02-06", to: "2027-02-14" },
   { name: "Easter holidays", from: "2027-03-20", to: "2027-04-04" },
   { name: "May half term", from: "2027-05-29", to: "2027-06-06" },
+  { name: "Summer holidays", from: "2027-06-26", to: "2027-08-30" },
+  { name: "October half term", from: "2027-10-24", to: "2027-10-31" },
+  { name: "Christmas holidays", from: "2027-12-24", to: "2028-01-03" },
+  { name: "February half term", from: "2028-02-19", to: "2028-02-27" },
+  { name: "Easter holidays", from: "2028-04-08", to: "2028-04-23" },
+  { name: "May half term", from: "2028-05-27", to: "2028-06-05" },
 ];
